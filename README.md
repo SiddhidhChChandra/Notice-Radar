@@ -12,6 +12,8 @@ Our goal is simple: Help students stay informed, organised and one step ahead.
 
 ---
 
+> **Current state:** upload, rule-based deadline extraction, source evidence and the collision radar run locally. Generative AI, notifications and AWS are not connected yet. See [Status](#status).
+
 ## 💡 The Problem
 
 University students deal with information overload:
@@ -100,4 +102,57 @@ Upload a university notice, and NoticeRadar analyses it, extracts important info
 | Frontend | React, Vite, Tailwind CSS |
 | Backend | Python, AWS Lambda |
 | API | Amazon API Gateway |
-| AI / GenAI | Amazon Bedrock
+| AI / GenAI | Amazon Bedrock |
+
+---
+
+## Status
+**Phase 2, running locally.** Working: PDF upload, rule-based extraction, source sentence and page for every
+deadline, confirm / correct / done, collision radar, 14-day overview, saved data (`backend/.data/`).
+
+Limits:
+- The extractor is rules, not AI. Tested on the fictional PDFs in `samples/`, **not on real college notices**.
+  Check every date against its source. Dates it skipped are listed under each notice.
+- Text PDFs only (no scans), up to 4 MB and 30 pages.
+- Single user, no login. Run locally only.
+
+Not built yet: any AWS integration, reminders, Ask AI, profiles, Campus Pulse.
+
+## Demo
+Upload the three PDFs in `samples/`. Their dates are fixed around 15-23 December 2026.
+
+## Prerequisites (Windows)
+    winget install --id Git.Git -e
+    winget install --id Python.Python.3.13 -e
+    winget install --id OpenJS.NodeJS.LTS -e
+Close and reopen PowerShell afterwards.
+
+## Run (PowerShell, two windows, from the project folder)
+Backend:
+
+    cd backend
+    py -3.13 -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+    .\.venv\Scripts\python.exe local_server.py
+
+Frontend:
+
+    cd frontend
+    npm.cmd ci
+    npm.cmd run dev
+
+Open http://localhost:5173. Calling the venv's python.exe and `npm.cmd` directly avoids
+PowerShell's script execution policy errors.
+
+## Debian 13
+    sudo apt install -y git unzip python3 python3-venv nodejs npm
+    cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python local_server.py
+    cd frontend && npm ci && npm run dev      # second terminal
+
+## Test
+    cd backend
+    .\.venv\Scripts\python.exe -m pytest
+    cd ..\frontend
+    npm.cmd run build
+
+See `docs/ARCHITECTURE.md` for the design, AWS permissions and costs.

@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0e1020;      /* page */
+  --color-panel: #171a30;    /* surfaces */
+  --color-line: #2a2e4d;
+  --color-mist: #a3a7c7;     /* secondary text */
+  --color-snow: #eef0ff;
+  --color-violet: #8b6cff;
+  --color-lilac: #c4b2ff;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+}
+
+body { @apply bg-ink text-snow font-sans antialiased; }
+h1, h2 { @apply font-display; }
+:focus-visible { outline: 2px solid var(--color-lilac); outline-offset: 2px; }
