@@ -4,22 +4,25 @@ The local dev server calls this same function, so local and cloud share one code
 """
 import base64
 import hashlib
+import hmac
 import json
 import logging
 import re
 import uuid
 from datetime import datetime
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 
+from .bedrock import extract_with_bedrock
 from .collisions import annotate, find_collisions
 from .config import load_settings
 from .extract import extract_notice
 from .models import Deadline
 from .pdf import PdfError, extract_pages
-from .storage import LocalStore
+from .static import serve
+from .storage import AwsStore, LocalStore
 
 log = logging.getLogger(__name__)
 
@@ -34,8 +37,22 @@ def _now() -> datetime:
     return datetime.now(ZoneInfo(load_settings().timezone))
 
 
-def _store() -> LocalStore:
-    return LocalStore(load_settings().data_dir)
+def _store() -> LocalStore | AwsStore:
+    settings = load_settings()
+    if settings.table:
+        return AwsStore(settings.table, settings.bucket)
+    return LocalStore(settings.data_dir)
+
+
+def _check_code(event: dict) -> None:
+    """A shared code keeps strangers from spending credits or deleting notices. Not real user login."""
+    expected = load_settings().access_code
+    if not expected:
+        return
+    headers = {k.lower(): v for k, v in event.get("headers", {}).items()}
+    given = headers.get("x-access-code") or parse_qs(event.get("rawQueryString", "")).get("code", [""])[0]
+    if not hmac.compare_digest(unquote(given).encode(), expected.encode()):
+        raise ApiError(401, "Enter the access code.")
 
 
 def _body(event: dict) -> bytes:
@@ -52,11 +69,25 @@ def health(event: dict) -> tuple[int, dict]:
 def dashboard(event: dict) -> tuple[int, dict]:
     now = _now()
     notices = sorted(_store().all(), key=lambda n: n["uploaded_at"], reverse=True)
-    deadlines = [{**annotate(d, n["category"], now), "notice_id": n["id"], "notice_title": n["title"]}
+    deadlines = [{**annotate(d, n["category"], now), "notice_id": n["id"], "notice_title": n["title"], "extractor": n["extractor"]}
                  for n in notices for d in n["deadlines"]]
     deadlines.sort(key=lambda d: d["hours_left"])
     return 200, {"today": now.date().isoformat(), "notices": notices,
                  "deadlines": deadlines, "collisions": find_collisions(deadlines, now)}
+
+
+def _extract(pages: list[str], filename: str):
+    """Use Bedrock when configured; fall back to the rules so an upload never fails on AI trouble."""
+    settings, today = load_settings(), _now().date()
+    if settings.extractor == "bedrock":
+        try:
+            return (*extract_with_bedrock(pages, filename, today, settings.model_id, settings.region),
+                    "bedrock", None)
+        except Exception as exc:
+            log.exception("Bedrock extraction failed")
+            return (*extract_notice(pages, filename, today), "local",
+                    f"AI was unavailable ({type(exc).__name__}), so text rules were used.")
+    return (*extract_notice(pages, filename, today), "local", None)
 
 
 def upload(event: dict) -> tuple[int, dict]:
@@ -71,12 +102,12 @@ def upload(event: dict) -> tuple[int, dict]:
     with store.lock:
         if any(n["sha256"] == digest for n in store.all()):
             raise ApiError(409, "You already uploaded this notice.")
-        notice, skipped = extract_notice(pages, filename, _now().date())
+        notice, skipped, used, warning = _extract(pages, filename)
         for deadline in notice.deadlines:
             deadline.id = uuid.uuid4().hex
         record = {**notice.model_dump(mode="json"), "id": uuid.uuid4().hex, "filename": filename,
                   "sha256": digest, "uploaded_at": _now().isoformat(),
-                  "other_dates": skipped, "extractor": "local"}
+                  "other_dates": skipped, "extractor": used, "warning": warning}
         store.save(record, data)
     return 201, record
 
@@ -137,7 +168,11 @@ ROUTES = [
 def lambda_handler(event: dict, context: object = None) -> dict:
     method = event.get("requestContext", {}).get("http", {}).get("method", "")
     path = event.get("rawPath", "")
+    if method == "GET" and not path.startswith("/api"):
+        return serve(path)
     try:
+        if path != "/api/health":
+            _check_code(event)
         for verb, pattern, handler in ROUTES:
             match = re.fullmatch(pattern, path)
             if verb == method and match:

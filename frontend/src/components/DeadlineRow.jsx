@@ -43,7 +43,9 @@ export default function DeadlineRow({ d, refresh }) {
         <summary className="cursor-pointer text-sm text-lilac">Show the source</summary>
         <blockquote className="mt-2 border-l-2 border-violet pl-3 text-sm break-words">“{d.source_sentence}”</blockquote>
         <p className="mt-2 text-xs text-mist">
-          Page {d.page} of “{d.notice_title}”. Found by text rules, so there is no confidence score.
+          Page {d.page} of “{d.notice_title}”. {d.extractor === "bedrock"
+            ? "Suggested by Amazon Bedrock; the quote and date were checked against the PDF text."
+            : "Found by text rules."} No confidence score.
         </p>
         <a href={pdfUrl(d.notice_id, d.page)} target="_blank" rel="noreferrer"
            className="mt-1 inline-flex items-center gap-1 text-sm text-lilac underline">
