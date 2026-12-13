@@ -102,9 +102,9 @@ Upload a university notice, and NoticeRadar analyses it, extracts important info
 | Category | Technologies |
 |---|---|
 | Frontend | React, Vite, Tailwind CSS |
-| Backend | Python, AWS Lambda |
-| API | Amazon API Gateway |
-| AI / GenAI | Amazon Bedrock |
+| Backend | Python |
+| API | GOOGLE GEMINI API |
+| AI / GenAI | GOOGLE GEMINI |
 
 ---
 
