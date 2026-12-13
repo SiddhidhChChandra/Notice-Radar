@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# NoticeRadar
+# the Python "lib/" rule above must not hide the frontend source folder
+!frontend/src/lib/
+.env.*
+!.env.example
+node_modules/
+.data/
+uploads/
+.aws/
+.aws-sam/
+*.pem
