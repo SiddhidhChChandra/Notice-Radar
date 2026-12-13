@@ -1,5 +1,7 @@
  NoticeRadar — Your Campus. Decoded.
 
+ LIVE LINK-https://notice-radar-fd13.onrender.com
+
 ### AI-Powered Campus Intelligence System
 
 NoticeRadar is an intelligent campus information management platform that transforms scattered university announcements and notices into personalised, verified and actionable information.
