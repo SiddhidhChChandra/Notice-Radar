@@ -12,7 +12,7 @@ Our goal is simple: Help students stay informed, organised and one step ahead.
 
 ---
 
-> **Current state:** upload, rule-based deadline extraction, source evidence and the collision radar run locally. Generative AI, notifications and AWS are not connected yet. See [Status](#status).
+> **Current state:** PDF upload, Google Gemini extraction (text rules as fallback), source evidence checks and the collision radar. Reminders, Ask AI, profiles and AWS services are not live. See [Status](#status). The feature list and stack below describe the full plan.
 
 ## 💡 The Problem
 
@@ -107,19 +107,16 @@ Upload a university notice, and NoticeRadar analyses it, extracts important info
 ---
 
 ## Status
-**Phase 2, running locally.** Working: PDF upload, rule-based extraction, source sentence and page for every
-deadline, confirm / correct / done, collision radar, 14-day overview, saved data (`backend/.data/`).
+Working: PDF upload, AI extraction with Google Gemini (text rules if the AI is unavailable), a source quote
+and page for every deadline, confirm / correct / done, collision radar, 14-day overview.
 
-Limits:
-- The extractor is rules, not AI. Tested on the fictional PDFs in `samples/`, **not on real college notices**.
-  Check every date against its source. Dates it skipped are listed under each notice.
-- Text PDFs only (no scans), up to 4 MB and 30 pages.
-- Single user, no login. Run locally only.
+Every AI deadline must quote a sentence that exists in the PDF, containing that date, or it is not saved.
+Text PDFs only, up to 4 MB. Demo hosting: shared data, no user accounts, storage resets on restart.
+AWS code (`infra/`, Bedrock, S3) is included and tested against simulations, but was never deployed.
 
-Not built yet: any AWS integration, reminders, Ask AI, profiles, Campus Pulse.
-
-## Demo
-Upload the three PDFs in `samples/`. Their dates are fixed around 15-23 December 2026.
+## Deploy (Render, free)
+New Web Service → this repository → Language: Docker → Free. Environment variables:
+`EXTRACTOR=gemini`, `GEMINI_API_KEY=<key>`, `SEED_SAMPLES=1`.
 
 ## Prerequisites (Windows)
     winget install --id Git.Git -e

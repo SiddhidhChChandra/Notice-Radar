@@ -73,6 +73,11 @@ def extract_with_bedrock(pages: list[str], filename: str, today: date, model_id:
         inferenceConfig={"maxTokens": 4000, "temperature": 0},
     )
     reply = "".join(b.get("text", "") for b in response["output"]["message"]["content"])
+    return checked(reply, pages, filename, today)
+
+
+def checked(reply: str, pages: list[str], filename: str, today: date) -> tuple[Notice, list[str]]:
+    """Keep only AI deadlines backed by the PDF, and surface dates the model left out."""
     notice, rejected = parse_reply(reply, pages, today)
 
     # Safety net: show dates the rules found that the model left out.

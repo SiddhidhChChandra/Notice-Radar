@@ -40,7 +40,7 @@ export default function App() {
           <p className="text-sm text-lilac">Your Campus. Decoded.</p>
         </div>
         <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col">
-          {SECTIONS.map(({ id, label, icon: Icon }) => (
+          {SECTIONS.filter((s) => !s.phase).map(({ id, label, icon: Icon }) => (
             <a key={id} href={`#${id}`} aria-current={section.id === id ? "page" : undefined}
                className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                  section.id === id ? "bg-violet/20 text-snow" : "text-mist hover:bg-panel hover:text-snow"}`}>

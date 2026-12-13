@@ -53,7 +53,7 @@ export default function Notices({ data, refresh }) {
           <li key={n.id} className="rounded-xl border border-line bg-panel p-5">
             <h2 className="text-xl font-semibold break-words">{n.title}</h2>
             <p className="text-sm text-mist capitalize">{n.category}. {n.deadlines.length} deadline(s).</p>
-            <p className="text-sm text-lilac">{n.extractor === "bedrock" ? "Read by Amazon Bedrock" : "Read by text rules"}</p>
+            <p className="text-sm text-lilac">{{ gemini: "Read by Google Gemini", bedrock: "Read by Amazon Bedrock" }[n.extractor] ?? "Read by text rules"}</p>
             {n.warning && <p className="text-sm text-amber-200">{n.warning}</p>}
             {n.department && <p className="text-sm text-mist">{n.department}</p>}
             <p className="mt-3 text-sm break-words">{n.summary}</p>

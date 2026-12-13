@@ -1,6 +1,8 @@
-"""Run the Lambda handler over plain HTTP for local development. Not for production."""
+"""Run the app over plain HTTP: local development, or a small single-instance demo host."""
 import base64
+import os
 import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -11,6 +13,8 @@ from noticeradar.pdf import MAX_BYTES  # noqa: E402
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 60
+
     def _handle(self):
         url = urlsplit(self.path)
         length = int(self.headers.get("Content-Length") or 0)
@@ -39,6 +43,23 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = do_POST = do_PATCH = do_DELETE = _handle
 
 
+def seed_samples():
+    """Free hosts wipe their disk on restart, so refill an empty demo with the sample notices."""
+    def call(method, path, body=b""):
+        return lambda_handler({"rawPath": path, "body": base64.b64encode(body).decode(), "isBase64Encoded": True,
+                               "headers": {"content-type": "application/pdf",
+                                           "x-access-code": os.getenv("ACCESS_CODE", "")},
+                               "requestContext": {"http": {"method": method}}})
+    if '"notices": []' not in call("GET", "/api/dashboard")["body"]:
+        return
+    for pdf in sorted((Path(__file__).parent.parent / "samples").glob("*.pdf")):
+        print("Sample", pdf.name, call("POST", "/api/notices", pdf.read_bytes())["statusCode"], flush=True)
+
+
 if __name__ == "__main__":
-    print("NoticeRadar API on http://127.0.0.1:8000")
-    ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+    address = (os.getenv("HOST", "127.0.0.1"), int(os.getenv("PORT", "8000")))
+    server = ThreadingHTTPServer(address, Handler)
+    print(f"NoticeRadar API on http://{address[0]}:{address[1]}", flush=True)
+    if os.getenv("SEED_SAMPLES") == "1":
+        threading.Thread(target=seed_samples, daemon=True).start()
+    server.serve_forever()

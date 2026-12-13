@@ -19,6 +19,7 @@ from .bedrock import extract_with_bedrock
 from .collisions import annotate, find_collisions
 from .config import load_settings
 from .extract import extract_notice
+from .gemini import extract_with_gemini
 from .models import Deadline
 from .pdf import PdfError, extract_pages
 from .static import serve
@@ -79,6 +80,13 @@ def dashboard(event: dict) -> tuple[int, dict]:
 def _extract(pages: list[str], filename: str):
     """Use Bedrock when configured; fall back to the rules so an upload never fails on AI trouble."""
     settings, today = load_settings(), _now().date()
+    if settings.extractor == "gemini":
+        try:
+            return (*extract_with_gemini(pages, filename, today), "gemini", None)
+        except Exception as exc:
+            log.exception("Gemini extraction failed")
+            return (*extract_notice(pages, filename, today), "local",
+                    f"AI was unavailable ({type(exc).__name__}), so text rules were used.")
     if settings.extractor == "bedrock":
         try:
             return (*extract_with_bedrock(pages, filename, today, settings.model_id, settings.region),
